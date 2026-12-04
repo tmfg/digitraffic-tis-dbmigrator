@@ -4,9 +4,10 @@ COPY --chown=flyway:flyway db/migrations /flyway/sql
 COPY --chown=flyway:flyway db/flyway.conf /flyway/conf/flyway.conf
 
 # Generate SBOM
-FROM aquasec/trivy:0.69.1 AS sbom-generator
+FROM anchore/syft:v1.57.2 AS sbom-generator
 COPY --from=app / /scanroot
-RUN trivy rootfs --format cyclonedx --output /bom.json /scanroot
+ENV SYFT_FILE_METADATA_SELECTION=none
+RUN ["/syft", "scan", "dir:/scanroot", "--override-default-catalogers", "image", "-o", "cyclonedx-json=/bom.json"]
 
 # Copy SBOM
 FROM app
